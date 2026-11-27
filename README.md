@@ -1,8 +1,29 @@
 # dsh — 民事名誉权诉讼文书生成 CLI
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18.17-brightgreen.svg)](https://nodejs.org/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![语言: 中文](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-blue)](README.md)
+
 > **核心场景: 民事名誉权纠纷 - 被告应诉** (拆解原告起诉状 → 5 实体 + 3 程序反点逐条反驳 → 生成答辩状)
 > 兼顾律师 4 种常用文书的本地化生成: 律师函 / 民事起诉状 / 民事答辩状 / 证据目录。
 > LLM 增强 + 纯模板 (`--draft`) 双模式, 中文 CLI, 纯本地部署, 无数据库。
+>
+> 项目地址: https://github.com/worldluoji/defame-shield
+
+## 目录
+
+- [重要法律声明](#重要法律声明)
+- [开源声明](#开源声明)
+- [先看数据流: 每份文件是谁的](#先看数据流-每份文件是谁的)
+- [5 分钟上手](#5-分钟上手) — 安装 / 初始化 / 被告应诉 / 原告文书
+- [8 个核心反点](#8-个核心反点)
+- [命令一览](#命令一览)
+- [Agent 模式 (不想记命令)](#agent-模式-不想记命令)
+- [开发与参与贡献](#开发与参与贡献)
+- [目录结构](#目录结构)
+- [LLM Provider](#llm-provider)
+- [License](#license)
 
 ## 重要法律声明
 
@@ -12,6 +33,14 @@
 - **重大、复杂案件请务必咨询执业律师**
 - 使用本工具生成的文书造成的法律后果,由使用者自行承担
 - 详见 [docs/法律免责声明.md](docs/法律免责声明.md)
+
+## 开源声明
+
+dsh 由 worldluoji 以 [MIT License](LICENSE) 开源,可免费用于个人和商业用途,允许 fork、修改与再分发,唯一要求是保留版权与许可声明。软件按"原样"提供,不提供任何明示或暗示担保。
+
+- **代码开源,内容有边界**:MIT 协议只覆盖软件本身;工具生成的文书不构成法律意见,使用后果由使用者自行承担,详见 [法律免责声明](docs/法律免责声明.md)。
+- **隐私优先**:案件数据默认只存本地;需要全程不出本机时,用 `--draft` / `--mode rule` 即可全离线运行。启用 AI 增强时,文书全文会发送至所选云端 provider,首次调用需确认(见下文"数据出机提示")。
+- **欢迎贡献**:法条与反点纠错、文档改进、bug 修复、测试用例都欢迎,参与方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 先看数据流: 每份文件是谁的
 
@@ -42,9 +71,10 @@ dsh 在案件目录 `data/cases/<id>/` 里流转 3 类文件。**搞清归属,�
 
 ### 1. 安装 dsh 命令
 
-> 包尚未发布到 npm,`npx defame-shield` 暂不可用;`dsh` 需要先安装依赖并链接。
+> 包尚未发布到 npm,`npx defame-shield` 暂不可用;从源码安装时需先安装依赖并链接。
 
 ```bash
+git clone https://github.com/worldluoji/defame-shield.git
 cd defame-shield          # 本仓库根目录
 pnpm setup                # pnpm 首次需配置全局 bin 目录 (写入 ~/.zshrc, 之后新开终端生效)
 pnpm install
@@ -158,7 +188,7 @@ dsh export-pdf data/cases/def-001/outputs/defense-patched.md
 - ✅ 答辩证据指引 (已掌握证据清单 + 基于反点的补证建议)
 - ✅ 待补充标记 (`[待补充: ...]`, 提示律师补案件特有事实 — 工具绝不虚构)
 
-端到端细节见 [docs/答辩工作流.md](docs/答辩工作流.md);现成样本 `data/cases/def-sample-001/` 可对照。
+端到端细节见 [docs/答辩工作流.md](docs/答辩工作流.md);现成样本 `data/cases/def-sample-001/` 可对照(虚构演示数据,不含真实当事人信息)。
 
 ### 场景 B: 你是原告 (起诉方的基础文书)
 
@@ -243,15 +273,17 @@ dsh export-pdf <file> [--out|--case-number|--title] markdown → PDF (法院文�
 
 仓库自带 [Agent Skills](https://agentskills.io) 标准技能 `.agents/skills/dsh-respond/SKILL.md`: 在仓库根启动 [pi](https://pi.dev) (或接入 Claude Code 等兼容 harness) 并信任项目后, 直接说「这是起诉状 PDF, 帮我出答辩状」即可 — agent 按技能跑完上面 7 步, 并逐个追问事实缺口 (`dsh fill` 回填)。dsh 仍是法律内容的唯一事实源, agent 只编排交互。启用与约定见 [.agents/skills/README.md](.agents/skills/README.md)。
 
-## 开发
+## 开发与参与贡献
 
 ```bash
-pnpm test                # 170 个单元测试, <1s, 不发任何网络请求 (只测 draft/rule 模式)
+pnpm test                # 全量单元测试, <1s, 不发任何网络请求 (只测 draft/rule 模式)
 pnpm test __tests__/simulator.test.ts
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
 双模式是硬性约定: 任何 LLM 功能必须保留 `--draft`/rule 纯模板路径。
+
+发现问题或有改进想法? 欢迎提 issue 或 PR — 环境准备、代码约定与领域不变量见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 目录结构
 
@@ -274,7 +306,7 @@ defame-shield/
 ├── data/cases/<case-id>/ case.json + complaint.md + complaint-analysis.json + outputs/
 ├── docs/                 法律免责声明 + 答辩工作流 + todo
 ├── scripts/              setup.sh (一键装依赖; uv 可用时加装可选的 markitdown 增强)
-├── __tests__/            160 个单元测试
+├── __tests__/            单元测试 (draft/rule 模式, 不联网)
 └── package.json
 ```
 
@@ -288,4 +320,4 @@ defame-shield/
 
 ## License
 
-MIT
+本项目以 [MIT License](LICENSE) 开源 —— Copyright (c) 2026 worldluoji。可自由使用、修改和分发,但不提供任何担保;法律内容的使用边界见 [法律免责声明](docs/法律免责声明.md)。

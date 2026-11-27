@@ -7,6 +7,15 @@
     "dsh": "./bin/dsh.mjs"
   },
   "main": "./bin/dsh.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/worldluoji/defame-shield.git"
+  },
+  "homepage": "https://github.com/worldluoji/defame-shield#readme",
+  "bugs": {
+    "url": "https://github.com/worldluoji/defame-shield/issues"
+  },
+  "author": "worldluoji",
   "scripts": {
     "start": "node bin/dsh.mjs",
     "dev": "tsx src/cli.ts",
